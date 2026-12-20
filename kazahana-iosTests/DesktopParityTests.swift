@@ -289,3 +289,38 @@ struct PostImageRenderTests {
         }
     }
 }
+
+@MainActor
+struct HashtagsTests {
+
+    private func tagFacet(_ tag: String) -> Facet {
+        Facet(index: ByteSlice(byteStart: 0, byteEnd: 1),
+              features: [FacetFeature(type: "app.bsky.richtext.facet#tag", did: nil, uri: nil, tag: tag)])
+    }
+
+    @Test func facetsのタグを出現順に返す() {
+        #expect(Hashtags.tags(facets: [tagFacet("kazahana"), tagFacet("Bluesky")], text: "") == ["kazahana", "Bluesky"])
+    }
+
+    @Test func 大文字小文字だけが違うタグは先頭を残す() {
+        #expect(Hashtags.tags(facets: [tagFacet("Swift"), tagFacet("swift"), tagFacet("iOS")], text: "") == ["Swift", "iOS"])
+    }
+
+    @Test func facetsが無ければ本文から検出する() {
+        #expect(Hashtags.tags(facets: nil, text: "こんにちは #風花 と #kazahana") == ["風花", "kazahana"])
+        #expect(Hashtags.tags(facets: nil, text: "タグなし").isEmpty)
+    }
+
+    @Test func メニューに出すのは10件まで() {
+        let facets = (1...15).map { tagFacet("tag\($0)") }
+        #expect(Hashtags.tags(facets: facets, text: "").count == 10)
+    }
+
+    @Test func 投稿作成のディープリンクは既存の処理で読める形になる() throws {
+        let url = try #require(Hashtags.composeURL(tag: "風花"))
+        #expect(url.scheme == "kazahana")
+        #expect(url.host == "compose")
+        let text = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "text" }?.value
+        #expect(text == "#風花 ")
+    }
+}

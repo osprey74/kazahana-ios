@@ -259,6 +259,8 @@ struct PostCardView: View {
                         } label: {
                             Label(String(localized: "post.translate"), systemImage: "character.bubble")
                         }
+                        // ハッシュタグ（このタグで投稿 / タグをコピー）
+                        HashtagMenuItems(tags: Hashtags.tags(facets: post.record.facets, text: post.record.text))
                     }
 
                     // 投稿全体ブラー（blur 判定時）
@@ -478,6 +480,9 @@ struct PostCardView: View {
                 }
                 .disabled(isSavingMedia)
             }
+
+            // ハッシュタグ（このタグで投稿 / タグをコピー）
+            HashtagMenuItems(tags: Hashtags.tags(facets: post.record.facets, text: post.record.text))
 
             // 他人の投稿のみ：非表示・通報・スレッドミュート・ミュート・ブロック・通報
             if let currentUserDID, currentUserDID != author.did {

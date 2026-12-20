@@ -24,14 +24,14 @@ Kazahana is designed as a **lightweight companion app** — not a full-featured 
 
 - **Timeline** — Home timeline with custom feed switching (swipe to switch on iOS), auto-refresh (configurable interval), pull-to-refresh, reload button, and infinite scroll
 - **Posts** — Rich text display (mentions, links, hashtags), images (up to 10 with gallery carousel), animated GIFs, video (up to 300 MB) with ALT text, external link cards, quote posts (with embedded media), OP thread position badges (e.g. 2/3)
-- **Interactions** — Like, repost, quote post, reply with optimistic UI updates
+- **Interactions** — Like, repost, quote post, reply with optimistic UI updates; quote list sorting (Top / Latest); save or copy a post as an image; hashtag menu (Post with tag / Copy tag)
 - **Thread view** — Parent chain, focused post with stats, replies list; stats tap to show user lists
 - **Notifications** — All notification types including like-via-repost, repost-via-repost, and verified/unverified
 - **Verification Badges** — Bluesky verification marks and trusted verifier badges displayed next to display names
-- **Profile** — Author feed (posts/replies/media/likes tabs), pinned post, follow/unfollow, followers/following lists, in-profile search, clickable links in bio, "Follows you" badge
+- **Profile** — Author feed (posts/replies/media/likes tabs), pinned post, follow/unfollow, followers/following lists, in-profile search, clickable links in bio, "Follows you" badge, pronouns, profile links, open in Bluesky web (bsky.app)
 - **Search** — Actor search and post search with search history
-- **Compose** — New post, reply, and quote post; up to 10 images (crop + ALT text) with gallery embed auto-promotion and video attachment (300 MB, server limit check, ALT text); upload progress indicator; mention autocomplete; threadgate (reply restrictions) and postgate (quote restrictions); draft saving on cancel
-- **Direct Messages & Group Chat** — 1:1 conversations and group chat (up to 50 members); group creation, invite link management, join request approval, member management, lock/unlock; sender names in group chats; emoji reactions, new conversation creation with search history
+- **Compose** — New post, reply, and quote post; up to 10 images (crop + ALT text) with gallery embed auto-promotion and video attachment (300 MB, up to 10 minutes, server limit check, ALT text); upload progress indicator; mention autocomplete; threadgate (reply restrictions) and postgate (quote restrictions); draft saving on cancel
+- **Direct Messages & Group Chat** — 1:1 conversations and group chat (up to 50 members); group creation, invite link management, join request approval, member management, lock/unlock; sender names in group chats; emoji reactions, conversation list search, new conversation creation with search history
 - **Profile QR Code** — Generate and share a QR code for your Bluesky profile; copy link, share via system sheet, or save to Photos
 - **Content Moderation** — Label-based filtering (hide/warn/ignore), adult content toggle, post reporting
 - **Settings** — Theme, font size (4 levels), post language, auto-refresh interval, via attribution, Claude API key for ALT text generation

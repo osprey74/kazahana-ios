@@ -498,6 +498,9 @@ struct ThreadView: View {
                 .disabled(isSavingMedia)
             }
 
+            // ハッシュタグ（このタグで投稿 / タグをコピー）
+            HashtagMenuItems(tags: Hashtags.tags(facets: post.record.facets, text: post.record.text))
+
             // 他人の投稿のみ：非表示・通報
             if let currentDID, currentDID != post.author.did {
                 Divider()

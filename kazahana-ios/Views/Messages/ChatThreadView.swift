@@ -454,6 +454,8 @@ struct MessageBubbleView: View {
                                     Label(String(localized: "dm.reply.action"), systemImage: "arrowshape.turn.up.left")
                                 }
                             }
+                            // ハッシュタグ（このタグで投稿 / タグをコピー）
+                            HashtagMenuItems(tags: Hashtags.tags(facets: m.facets, text: m.text))
                             Divider()
                             if isMine {
                                 Button(role: .destructive) {
