@@ -31,6 +31,7 @@ struct ThreadView: View {
     @State private var muteTargetPost: PostView? = nil
     @State private var blockTargetPost: PostView? = nil
     @State private var isSavingMedia = false
+    @Environment(\.colorScheme) private var colorScheme
     @State private var saveToastMessage: String? = nil
 
     let postService: PostService
@@ -473,6 +474,20 @@ struct ThreadView: View {
                 Label(String(localized: "post.translate"), systemImage: "character.bubble")
             }
 
+            // 投稿を画像として保存・コピー
+            Button {
+                Task { await exportAsImage(post: post, copy: false) }
+            } label: {
+                Label(String(localized: "post.saveAsImage"), systemImage: "photo.badge.arrow.down")
+            }
+            .disabled(isSavingMedia)
+            Button {
+                Task { await exportAsImage(post: post, copy: true) }
+            } label: {
+                Label(String(localized: "post.copyAsImage"), systemImage: "doc.on.doc")
+            }
+            .disabled(isSavingMedia)
+
             // 画像・動画を保存
             if MediaSaveHelper.hasMedia(in: post.embed) {
                 Button {
@@ -482,6 +497,9 @@ struct ThreadView: View {
                 }
                 .disabled(isSavingMedia)
             }
+
+            // ハッシュタグ（このタグで投稿 / タグをコピー）
+            HashtagMenuItems(tags: Hashtags.tags(facets: post.record.facets, text: post.record.text))
 
             // 他人の投稿のみ：非表示・通報
             if let currentDID, currentDID != post.author.did {
@@ -610,6 +628,29 @@ struct ThreadView: View {
     }
 
     // MARK: - メディア保存
+
+    /// 投稿をカード画像にして、写真に保存またはクリップボードへコピーする。
+    /// モデレーションでぼかされるメディアは描かない
+    private func exportAsImage(post: PostView, copy: Bool) async {
+        isSavingMedia = true
+        let decision = ModerationService().moderatePost(post).decision
+        let hideMedia = decision != .none && decision != .inform
+        let ok = copy
+            ? await PostImageRenderer.copyToPasteboard(post: post, hideMedia: hideMedia, colorScheme: colorScheme)
+            : await PostImageRenderer.saveToPhotos(post: post, hideMedia: hideMedia, colorScheme: colorScheme)
+        isSavingMedia = false
+        let msg: String
+        if !ok {
+            msg = String(localized: "media.saveFailed")
+        } else if copy {
+            msg = "✓ " + String(localized: "post.copyAsImage")
+        } else {
+            msg = String(localized: "media.saveSuccess")
+        }
+        withAnimation { saveToastMessage = msg }
+        try? await Task.sleep(for: .seconds(2))
+        withAnimation { saveToastMessage = nil }
+    }
 
     private func saveFocusedMedia(post: PostView) async {
         isSavingMedia = true

@@ -14,6 +14,7 @@ struct ConversationListView: View {
     @State private var selectedAuthorDID: IdentifiableString? = nil
     @State private var showNewConversation = false
     @State private var showCreateGroup = false
+    @State private var searchText = ""
 
     var body: some View {
         NavigationStack {
@@ -93,8 +94,10 @@ struct ConversationListView: View {
 
     @ViewBuilder
     private func listContent(vm: ConversationListViewModel, myDID: String) -> some View {
+        let isSearching = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let conversations = vm.conversations.filter { $0.matches(query: searchText, myDID: myDID) }
         List {
-            ForEach(vm.conversations) { convo in
+            ForEach(conversations) { convo in
                 ConversationRowView(
                     convo: convo,
                     myDID: myDID,
@@ -153,8 +156,22 @@ struct ConversationListView: View {
             }
         }
         .listStyle(.plain)
+        .searchable(text: $searchText, prompt: String(localized: "dm.searchConversations"))
+        .task(id: searchText) {
+            // 検索中は、読み込み済みの会話に無い相手も探せるよう続きのページを読み込む
+            vm.resetSearchAutoLoad()
+            guard isSearching else { return }
+            try? await Task.sleep(for: .milliseconds(300))
+            guard !Task.isCancelled else { return }
+            await vm.loadMoreForSearch()
+        }
         .refreshable {
             await vm.refresh()
+        }
+        .overlay {
+            if isSearching && conversations.isEmpty && !vm.isLoading {
+                ContentUnavailableView.search(text: searchText)
+            }
         }
         .overlay {
             if vm.conversations.isEmpty && !vm.isLoading {

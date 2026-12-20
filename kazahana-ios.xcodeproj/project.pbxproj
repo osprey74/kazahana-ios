@@ -49,11 +49,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		C0A5EC012FC8000000A5EC01 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
 		C02EE7562F7F4E7700B135D2 /* HANDOFF-multi-account.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "HANDOFF-multi-account.md"; sourceTree = "<group>"; };
 		C02EE7592F7F6FA100B135D2 /* HANDOFF-v1.1.0.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "HANDOFF-v1.1.0.md"; sourceTree = "<group>"; };
 		C0365D4E2F6E520900700B14 /* Share​Extension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "Share​Extension.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
 		C060067A2F6A412F00EC6BCF /* tasks.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = tasks.md; sourceTree = "<group>"; };
+		C0A5EC012FC8000000A5EC01 /* App.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = App.xcconfig; sourceTree = "<group>"; };
 		C0D362142F6A388000E5A980 /* kazahana.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = kazahana.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0D362232F6A388100E5A980 /* kazahana-iosTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "kazahana-iosTests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0D3622D2F6A388100E5A980 /* kazahana-iosUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = "kazahana-iosUITests.xctest"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -137,14 +137,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		C0A5EC022FC8000000A5EC01 /* Config */ = {
-			isa = PBXGroup;
-			children = (
-				C0A5EC012FC8000000A5EC01 /* App.xcconfig */,
-			);
-			path = Config;
-			sourceTree = "<group>";
-		};
 		C06006792F6A410A00EC6BCF /* Documentation */ = {
 			isa = PBXGroup;
 			children = (
@@ -153,6 +145,14 @@
 				C02EE7592F7F6FA100B135D2 /* HANDOFF-v1.1.0.md */,
 			);
 			path = Documentation;
+			sourceTree = "<group>";
+		};
+		C0A5EC022FC8000000A5EC01 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				C0A5EC012FC8000000A5EC01 /* App.xcconfig */,
+			);
+			path = Config;
 			sourceTree = "<group>";
 		};
 		C0D3620B2F6A388000E5A980 = {

@@ -17,6 +17,8 @@ struct ChatThreadView: View {
     @State private var showGroupSettings = false
     @State private var replyTarget: ReplyTargetSelection? = nil
     @State private var flashingMessageId: String? = nil
+    /// 1:1 DM の相手の代名詞（チャットのメンバー情報には含まれないため、プロフィールから読む）
+    @State private var otherPronouns: String? = nil
     @FocusState private var isInputFocused: Bool
 
     private var myDID: String { authVM.client.currentSession?.did ?? "" }
@@ -141,6 +143,8 @@ struct ChatThreadView: View {
             viewModel = vm
             if isGroup {
                 Task { await vm.loadMembers() }
+            } else {
+                Task { await loadOtherPronouns() }
             }
             await vm.loadInitial()
             vm.startPolling()
@@ -160,11 +164,27 @@ struct ChatThreadView: View {
                 selectedAuthorDID = IdentifiableString(did)
             }
         } label: {
-            Text(otherMember?.displayNameOrHandle ?? "")
-                .font(.headline)
-                .foregroundStyle(.primary)
+            VStack(spacing: 0) {
+                Text(otherMember?.displayNameOrHandle ?? "")
+                    .font(.headline)
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                if let otherPronouns {
+                    Text(otherPronouns)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
         }
         .buttonStyle(.plain)
+    }
+
+    /// 1:1 DM の相手の代名詞をプロフィールから読む（失敗しても表示しないだけ）
+    private func loadOtherPronouns() async {
+        guard let did = convo.otherMember(myDID: myDID)?.did,
+              let profile = try? await GraphService(client: authVM.client).getProfile(actor: did) else { return }
+        otherPronouns = Pronouns.display(profile.pronouns, viewer: profile.viewer)
     }
 
     @ViewBuilder
@@ -361,7 +381,7 @@ struct SystemMessageBubbleView: View {
 // MARK: - MessageBubbleView
 
 /// リアクション絵文字のプリセット（デスクトップ版と同じ6種）
-private let reactionPresets = ["❤️", "👍", "😂", "😮", "😢", "🎉"]
+private let reactionPresets = ["❤️", "👍", "😂", "😮", "😭", "🎉"]
 
 struct MessageBubbleView: View {
     let message: ChatMessageViewOrDeleted
@@ -434,6 +454,8 @@ struct MessageBubbleView: View {
                                     Label(String(localized: "dm.reply.action"), systemImage: "arrowshape.turn.up.left")
                                 }
                             }
+                            // ハッシュタグ（このタグで投稿 / タグをコピー）
+                            HashtagMenuItems(tags: Hashtags.tags(facets: m.facets, text: m.text))
                             Divider()
                             if isMine {
                                 Button(role: .destructive) {

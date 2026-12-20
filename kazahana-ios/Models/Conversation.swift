@@ -45,6 +45,16 @@ struct ConvoView: Codable, Identifiable {
         return otherMember(myDID: myDID)?.displayNameOrHandle ?? ""
     }
 
+    /// 会話一覧の検索に一致するか（グループ名、または自分以外のメンバーの表示名・ハンドル。大文字小文字は区別しない）
+    func matches(query: String, myDID: String) -> Bool {
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !q.isEmpty else { return true }
+        if let group = groupConvo, group.name.localizedCaseInsensitiveContains(q) { return true }
+        return otherMembers(myDID: myDID).contains {
+            ($0.displayName ?? "").localizedCaseInsensitiveContains(q) || $0.handle.localizedCaseInsensitiveContains(q)
+        }
+    }
+
     /// ロック状態かどうか
     var isLocked: Bool {
         guard let g = groupConvo else { return false }

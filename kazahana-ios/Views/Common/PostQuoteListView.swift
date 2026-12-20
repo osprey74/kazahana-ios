@@ -4,10 +4,26 @@
 
 import SwiftUI
 
+/// 引用一覧の並び順（app.bsky.feed.getQuotes の sort）
+enum QuoteSort: String, CaseIterable, Identifiable {
+    case top
+    case latest
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .top: return String(localized: "postList.sortTop")
+        case .latest: return String(localized: "postList.sortLatest")
+        }
+    }
+}
+
 struct PostQuoteListView: View {
     @Environment(AuthViewModel.self) private var authVM
     let postURI: String
 
+    @State private var sort: QuoteSort = .top
     @State private var posts: [PostView] = []
     @State private var cursor: String? = nil
     @State private var hasMore = true
@@ -20,6 +36,46 @@ struct PostQuoteListView: View {
     @State private var postActorListType: PostActorListType? = nil
 
     var body: some View {
+        VStack(spacing: 0) {
+            Picker("", selection: $sort) {
+                ForEach(QuoteSort.allCases) { s in
+                    Text(s.label).tag(s)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+
+            content
+        }
+        .navigationTitle(String(localized: "postList.quotedBy"))
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationDestination(item: $selectedPost) { feedPost in
+            ThreadView(uri: feedPost.post.uri, postService: PostService(client: authVM.client))
+                .environment(authVM)
+        }
+        .navigationDestination(item: $selectedAuthorDID) { item in
+            ProfileScreenView(actor: item.value)
+                .environment(authVM)
+        }
+        .navigationDestination(item: $postActorListType) { listType in
+            PostActorListView(listType: listType)
+                .environment(authVM)
+        }
+        .sheet(item: $replyToPost) { replyTo in
+            ComposeView(postService: PostService(client: authVM.client), replyTo: replyTo)
+                .environment(AppSettings.shared)
+        }
+        .sheet(item: $quotePost) { quoted in
+            ComposeView(postService: PostService(client: authVM.client), quotedPost: quoted)
+                .environment(AppSettings.shared)
+        }
+        .task(id: sort) { await loadInitial() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
         Group {
             if isLoading && posts.isEmpty {
                 ProgressView()
@@ -74,46 +130,28 @@ struct PostQuoteListView: View {
                 .listStyle(.plain)
             }
         }
-        .navigationTitle(String(localized: "postList.quotedBy"))
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationDestination(item: $selectedPost) { feedPost in
-            ThreadView(uri: feedPost.post.uri, postService: PostService(client: authVM.client))
-                .environment(authVM)
-        }
-        .navigationDestination(item: $selectedAuthorDID) { item in
-            ProfileScreenView(actor: item.value)
-                .environment(authVM)
-        }
-        .navigationDestination(item: $postActorListType) { listType in
-            PostActorListView(listType: listType)
-                .environment(authVM)
-        }
-        .sheet(item: $replyToPost) { replyTo in
-            ComposeView(postService: PostService(client: authVM.client), replyTo: replyTo)
-                .environment(AppSettings.shared)
-        }
-        .sheet(item: $quotePost) { quoted in
-            ComposeView(postService: PostService(client: authVM.client), quotedPost: quoted)
-                .environment(AppSettings.shared)
-        }
-        .task { await loadInitial() }
     }
 
     // MARK: - Data Loading
 
+    /// 並び順が切り替わるたびに先頭から読み直す。読み込み中に切り替えられた場合、
+    /// 古い並び順の結果は捨てる（requested と現在の sort を比べる）。
     private func loadInitial() async {
-        guard !isLoading else { return }
+        let requested = sort
         isLoading = true
         errorMessage = nil
+        posts = []
         cursor = nil
         hasMore = true
         let postService = PostService(client: authVM.client)
         do {
-            let res = try await postService.getQuotes(uri: postURI, cursor: nil)
-            posts = res.posts
+            let res = try await postService.getQuotes(uri: postURI, sort: requested.rawValue, cursor: nil)
+            guard requested == sort else { return }
+            posts = Self.deduplicated(res.posts)
             cursor = res.cursor
             hasMore = res.cursor != nil
         } catch {
+            guard requested == sort else { return }
             errorMessage = error.localizedDescription
         }
         isLoading = false
@@ -121,14 +159,24 @@ struct PostQuoteListView: View {
 
     private func loadMore() async {
         guard !isLoading, hasMore else { return }
+        let requested = sort
         isLoading = true
         let postService = PostService(client: authVM.client)
         do {
-            let res = try await postService.getQuotes(uri: postURI, cursor: cursor)
-            posts.append(contentsOf: res.posts)
+            let res = try await postService.getQuotes(uri: postURI, sort: requested.rawValue, cursor: cursor)
+            guard requested == sort else { return }
+            posts = Self.deduplicated(posts + res.posts)
             cursor = res.cursor
             hasMore = res.cursor != nil
-        } catch {}
+        } catch {
+            guard requested == sort else { return }
+        }
         isLoading = false
+    }
+
+    /// 人気順はページの境目で同じ投稿が重なることがあるため、先頭を残して重複を除く
+    static func deduplicated(_ posts: [PostView]) -> [PostView] {
+        var seen = Set<String>()
+        return posts.filter { seen.insert($0.uri).inserted }
     }
 }

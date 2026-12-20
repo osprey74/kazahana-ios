@@ -608,6 +608,16 @@ struct ProfileHeaderView: View {
                         }
                         #endif
                         Button {
+                            openInWeb()
+                        } label: {
+                            Image(systemName: "safari")
+                                .font(.system(size: 18))
+                                .foregroundStyle(.primary)
+                                .frame(width: 36, height: 36)
+                                .background(Color(.systemGray5), in: Circle())
+                        }
+                        .accessibilityLabel(String(localized: "profile.openInWeb"))
+                        Button {
                             onTapSettings?()
                         } label: {
                             Image(systemName: "gearshape")
@@ -646,6 +656,13 @@ struct ProfileHeaderView: View {
                         Text("@\(profile.handle)")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
+                        // 代名詞（互いのどちらかがブロックしている場合は非表示）
+                        if let pronouns = Pronouns.display(profile.pronouns, viewer: profile.viewer) {
+                            Text(pronouns)
+                                .font(.subheadline)
+                                .foregroundStyle(.tertiary)
+                                .lineLimit(1)
+                        }
                         // 被フォロー表示（自分のプロフィール・ブロック中は非表示）
                         if !isSelf, profile.viewer?.followedBy != nil, profile.viewer?.blocking == nil {
                             Text(String(localized: "profile.followsYou"))
@@ -676,6 +693,16 @@ struct ProfileHeaderView: View {
                                 }
                                 return .systemAction
                             })
+                    }
+
+                    // プロフィールリンク（表示のみ。編集は公式 Web 版で行う）
+                    let links = ProfileLinks.visibleLinks(from: profile.links) { labels in
+                        let decision = ModerationService().moderateAuthor(labels: labels).decision
+                        return decision != .none && decision != .inform
+                    }
+                    if !links.isEmpty {
+                        ProfileLinksView(links: links)
+                            .padding(.top, 6)
                     }
 
                     // 統計（フォロー中・フォロワーはタップでリスト表示）
@@ -743,6 +770,12 @@ struct ProfileHeaderView: View {
 
             Menu {
                 Button {
+                    openInWeb()
+                } label: {
+                    Label(String(localized: "profile.openInWeb"), systemImage: "safari")
+                }
+
+                Button {
                     onTapAddToList?()
                 } label: {
                     Label(String(localized: "profile.addToList"), systemImage: "list.bullet.rectangle.portrait")
@@ -791,6 +824,18 @@ struct ProfileHeaderView: View {
         }
     }
 
+    /// 公式 Web 版（bsky.app）のプロフィール URL。ハンドルが無効（handle.invalid）のときは DID を使う
+    static func webProfileURL(handle: String, did: String) -> URL? {
+        let actor = handle == "handle.invalid" ? did : handle
+        return URL(string: "https://bsky.app/profile/\(actor)")
+    }
+
+    private func openInWeb() {
+        guard let profile = vm.profile,
+              let url = Self.webProfileURL(handle: profile.handle, did: profile.did) else { return }
+        UIApplication.shared.open(url)
+    }
+
     /// プロフィール説明文からリンク・メンション・ハッシュタグを検出して AttributedString を生成
     /// プロフィールには facets が付与されないため、クライアント側で自動検出する
     static func profileBioAttributedString(_ text: String) -> AttributedString {
@@ -816,3 +861,48 @@ struct ProfileHeaderView: View {
 }
 
 
+
+// MARK: - プロフィールリンク
+
+/// プロフィールリンクをアイコン + タイトルのピルで並べる。タップで外部ブラウザを開く
+struct ProfileLinksView: View {
+    let links: [ProfileLink]
+
+    var body: some View {
+        WrappingHStack(spacing: 6) {
+            ForEach(links) { link in
+                Button {
+                    UIApplication.shared.open(link.url)
+                } label: {
+                    HStack(spacing: 4) {
+                        if let iconURL = link.iconURL {
+                            AsyncImage(url: iconURL) { image in
+                                image.resizable().scaledToFit()
+                            } placeholder: {
+                                Image(systemName: "link")
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                            }
+                            .frame(width: 14, height: 14)
+                            .clipShape(RoundedRectangle(cornerRadius: 3))
+                        } else {
+                            Image(systemName: "link")
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                        Text(link.label)
+                            .font(.caption)
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .background(Color(.systemGray6), in: Capsule())
+                    .overlay(Capsule().stroke(Color(.systemGray4), lineWidth: 0.5))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("\(String(localized: "profile.links")): \(link.label)")
+            }
+        }
+    }
+}
