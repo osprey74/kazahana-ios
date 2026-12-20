@@ -387,7 +387,9 @@ final class ProfileViewModel {
             labels: current.labels,
             createdAt: current.createdAt,
             pinnedPost: current.pinnedPost,
-            verification: current.verification
+            verification: current.verification,
+            pronouns: current.pronouns,
+            links: current.links
         )
     }
 
@@ -431,7 +433,9 @@ final class ProfileViewModel {
             postsCount: current.postsCount, viewer: newViewer,
             labels: current.labels, createdAt: current.createdAt,
             pinnedPost: current.pinnedPost,
-            verification: current.verification
+            verification: current.verification,
+            pronouns: current.pronouns,
+            links: current.links
         )
     }
 
@@ -475,7 +479,9 @@ final class ProfileViewModel {
             postsCount: current.postsCount, viewer: newViewer,
             labels: current.labels, createdAt: current.createdAt,
             pinnedPost: current.pinnedPost,
-            verification: current.verification
+            verification: current.verification,
+            pronouns: current.pronouns,
+            links: current.links
         )
     }
 }

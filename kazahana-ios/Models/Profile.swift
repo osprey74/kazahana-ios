@@ -22,6 +22,8 @@ struct ProfileViewBasic: Codable {
     let labels: [ContentLabel]?
     let createdAt: String?
     let verification: VerificationState?
+    /// 代名詞（app.bsky.actor.profile の pronouns、自由記述）
+    var pronouns: String? = nil
 
     /// 表示名（displayName があればそちら、なければ handle）
     var displayNameOrHandle: String {
@@ -47,11 +49,25 @@ struct ProfileView: Codable {
     let createdAt: String?
     let pinnedPost: PinnedPost?
     let verification: VerificationState?
+    /// 代名詞（app.bsky.actor.profile の pronouns、自由記述）
+    var pronouns: String? = nil
+    /// プロフィールリンク（app.bsky.actor.link、表示順）
+    var links: [ProfileLinkView]? = nil
 
     var displayNameOrHandle: String {
         let name = displayName ?? ""
         return name.isEmpty ? handle : name
     }
+}
+
+/// プロフィールリンク（app.bsky.actor.defs#profileLinkView）
+struct ProfileLinkView: Codable {
+    let uri: String
+    let cid: String?
+    let url: String
+    let title: String?
+    let icon: String?
+    let labels: [ContentLabel]?
 }
 
 /// ピン留め投稿への参照

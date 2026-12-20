@@ -97,6 +97,27 @@ final class ConversationListViewModel {
         isLoading = false
     }
 
+    /// 検索中に続きのページを自動で読み込む上限
+    static let searchAutoLoadPageLimit = 10
+    /// いまの検索語で自動読み込みしたページ数
+    private var searchAutoLoadedPages = 0
+
+    /// 検索語が変わったときに呼ぶ
+    @MainActor
+    func resetSearchAutoLoad() {
+        searchAutoLoadedPages = 0
+    }
+
+    /// 検索中、読み込み済みの会話だけでは足りないことがあるため、続きのページを上限まで読み込む
+    @MainActor
+    func loadMoreForSearch() async {
+        while hasMore, searchAutoLoadedPages < Self.searchAutoLoadPageLimit, !Task.isCancelled {
+            guard !isLoading, !isRefreshing else { return }
+            searchAutoLoadedPages += 1
+            await loadMore()
+        }
+    }
+
     // MARK: - 未読数
 
     @MainActor

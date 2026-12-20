@@ -152,7 +152,7 @@ struct ComposeView: View {
 
                 // 返信先・引用元プレビュー（上部に統一表示）
                 if let replyTo = replyToPost {
-                    referencePreview(post: replyTo, label: String(localized: "compose.replyPreview"))
+                    referencePreview(post: replyTo, label: String(localized: "compose.replyPreview"), showsPronouns: true)
                     Divider()
                 } else if let quoted = quotePost {
                     referencePreview(post: quoted, label: String(localized: "compose.quotePreview"))
@@ -1151,7 +1151,7 @@ struct ComposeView: View {
     // MARK: - Subviews
 
     /// 返信先・引用元の共通プレビュー（上部に統一表示）
-    private func referencePreview(post: PostView, label: String) -> some View {
+    private func referencePreview(post: PostView, label: String, showsPronouns: Bool = false) -> some View {
         HStack(alignment: .top, spacing: 10) {
             AvatarView(url: post.author.avatar, size: 36)
             VStack(alignment: .leading, spacing: 2) {
@@ -1162,6 +1162,13 @@ struct ComposeView: View {
                     Text(post.author.displayNameOrHandle)
                         .font(.footnote.weight(.semibold))
                         .lineLimit(1)
+                    // 返信先の代名詞（返信のときのみ）
+                    if showsPronouns, let pronouns = Pronouns.display(post.author.pronouns) {
+                        Text(pronouns)
+                            .font(.caption)
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(1)
+                    }
                 }
                 Text(post.record.text)
                     .font(.footnote)
