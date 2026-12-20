@@ -754,6 +754,33 @@ struct ComposeView: View {
 
     /// 動画アップロード上限（クライアントガード、サーバーが受容する最大サイズ）
     private static let videoMaxBytes = 300 * 1024 * 1024  // 300 MB
+    /// 動画の長さの上限（公式の上限 10 分）
+    static let videoMaxDurationSeconds: Double = 600
+
+    /// 長さの上限を超えているか。長さを読めない形式は false を返し、サーバー側の判定に任せる
+    static func exceedsMaxDuration(_ seconds: Double?) -> Bool {
+        guard let seconds, seconds.isFinite else { return false }
+        return seconds > videoMaxDurationSeconds
+    }
+
+    /// 動画のサイズと長さを検査し、上限を超えていればエラーを表示して false を返す
+    private func validateVideo(byteCount: Int, url: URL) async -> Bool {
+        if byteCount > Self.videoMaxBytes {
+            let mb = Double(byteCount) / 1_048_576
+            await MainActor.run {
+                errorMessage = String(localized: "compose.video.tooLarge \(String(format: "%.0f", mb))")
+            }
+            return false
+        }
+        let duration = try? await AVURLAsset(url: url).load(.duration)
+        if Self.exceedsMaxDuration(duration?.seconds) {
+            await MainActor.run {
+                errorMessage = String(localized: "compose.video.tooLong")
+            }
+            return false
+        }
+        return true
+    }
 
     private func loadPickedVideo(item: PhotosPickerItem) async {
         // loadTransferable(type: Data.self) で動画バイナリを直接取得する
@@ -803,6 +830,12 @@ struct ComposeView: View {
             .appendingPathExtension(ext)
         try? rawData.write(to: tempURL)
 
+        // 長さの検査（10 分）。サイズは上で検査済み
+        guard await validateVideo(byteCount: rawData.count, url: tempURL) else {
+            try? FileManager.default.removeItem(at: tempURL)
+            return
+        }
+
         // サムネイル生成（ベストエフォート）
         let asset = AVURLAsset(url: tempURL)
         let generator = AVAssetImageGenerator(asset: asset)
@@ -824,6 +857,8 @@ struct ComposeView: View {
         let ext = url.pathExtension.lowercased()
         let mimeType = ext == "mov" ? "video/quicktime" : "video/mp4"
 
+        guard await validateVideo(byteCount: data.count, url: url) else { return }
+
         let asset = AVURLAsset(url: url)
         let generator = AVAssetImageGenerator(asset: asset)
         generator.appliesPreferredTrackTransform = true
@@ -842,6 +877,8 @@ struct ComposeView: View {
         guard let data = try? Data(contentsOf: url) else { return }
         let ext = url.pathExtension.lowercased()
         let mimeType = ext == "mov" ? "video/quicktime" : "video/mp4"
+
+        guard await validateVideo(byteCount: data.count, url: url) else { return }
 
         let asset = AVURLAsset(url: url)
         let generator = AVAssetImageGenerator(asset: asset)

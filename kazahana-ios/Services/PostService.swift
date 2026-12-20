@@ -275,8 +275,10 @@ final class PostService {
         return try await client.get(nsid: "app.bsky.feed.getRepostedBy", params: params)
     }
 
-    func getQuotes(uri: String, limit: Int = 50, cursor: String? = nil) async throws -> QuotesResponse {
+    /// - Parameter sort: "top"（いいね数順）/ "latest"（新着順）。nil のときはサーバーの既定順
+    func getQuotes(uri: String, sort: String? = nil, limit: Int = 50, cursor: String? = nil) async throws -> QuotesResponse {
         var params: [String: String] = ["uri": uri, "limit": "\(limit)"]
+        if let sort = sort { params["sort"] = sort }
         if let cursor = cursor { params["cursor"] = cursor }
         return try await client.get(nsid: "app.bsky.feed.getQuotes", params: params)
     }

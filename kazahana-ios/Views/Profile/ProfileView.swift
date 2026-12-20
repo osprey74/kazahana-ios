@@ -608,6 +608,16 @@ struct ProfileHeaderView: View {
                         }
                         #endif
                         Button {
+                            openInWeb()
+                        } label: {
+                            Image(systemName: "safari")
+                                .font(.system(size: 18))
+                                .foregroundStyle(.primary)
+                                .frame(width: 36, height: 36)
+                                .background(Color(.systemGray5), in: Circle())
+                        }
+                        .accessibilityLabel(String(localized: "profile.openInWeb"))
+                        Button {
                             onTapSettings?()
                         } label: {
                             Image(systemName: "gearshape")
@@ -743,6 +753,12 @@ struct ProfileHeaderView: View {
 
             Menu {
                 Button {
+                    openInWeb()
+                } label: {
+                    Label(String(localized: "profile.openInWeb"), systemImage: "safari")
+                }
+
+                Button {
                     onTapAddToList?()
                 } label: {
                     Label(String(localized: "profile.addToList"), systemImage: "list.bullet.rectangle.portrait")
@@ -789,6 +805,18 @@ struct ProfileHeaderView: View {
                     .background(Color(.systemGray5), in: Circle())
             }
         }
+    }
+
+    /// 公式 Web 版（bsky.app）のプロフィール URL。ハンドルが無効（handle.invalid）のときは DID を使う
+    static func webProfileURL(handle: String, did: String) -> URL? {
+        let actor = handle == "handle.invalid" ? did : handle
+        return URL(string: "https://bsky.app/profile/\(actor)")
+    }
+
+    private func openInWeb() {
+        guard let profile = vm.profile,
+              let url = Self.webProfileURL(handle: profile.handle, did: profile.did) else { return }
+        UIApplication.shared.open(url)
     }
 
     /// プロフィール説明文からリンク・メンション・ハッシュタグを検出して AttributedString を生成

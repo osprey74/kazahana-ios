@@ -361,7 +361,7 @@ struct SystemMessageBubbleView: View {
 // MARK: - MessageBubbleView
 
 /// リアクション絵文字のプリセット（デスクトップ版と同じ6種）
-private let reactionPresets = ["❤️", "👍", "😂", "😮", "😢", "🎉"]
+private let reactionPresets = ["❤️", "👍", "😂", "😮", "😭", "🎉"]
 
 struct MessageBubbleView: View {
     let message: ChatMessageViewOrDeleted
