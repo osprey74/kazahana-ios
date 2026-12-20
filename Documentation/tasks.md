@@ -1,6 +1,6 @@
 # kazahana-ios 開発タスク・進捗記録
 
-最終更新: 2026-11-16 (v3.9.5 (build 34) は iOS / macOS とも審査待ち)
+最終更新: 2026-12-20 (Desktop v3.6.4 との乖離確認、parity 対応 8 機能を登録。v3.9.5 (build 34) の審査状況は 2026-11-16 時点の記録のまま)
 
 ---
 
@@ -33,6 +33,7 @@
 - v3.9.3 バグ修正 (2026-10-26): macOS 版のフィード並べ替え不具合を修正 ✅ 完了（3.9.3 (build 32) iOS / macOS とも公開済み）
 - v3.9.4 バグ修正 (2026-10-26): macOS スクロール時クラッシュの回避・ハッシュタグ検索・返信シートの修正 ✅ 完了（3.9.4 (build 33) iOS / macOS とも 2026-10-28 公開済み）
 - v3.9.5 メンテナンス (2026-11-15): プッシュ通知の接続設定をビルド設定ファイルから読む構成に変更 ✅ 完了、3.9.5 (build 34) を 2026-11-16 に iOS / macOS とも審査提出
+- Desktop v3.6.3 / v3.6.4 parity (2026-12-20 登録): 8 機能 + クイックリアクション変更 ⬜ 未着手（kazahana#38）
 - App Store 準備: バージョン 1.1.0・Bundle ID 統一（Keychain/IAP/BGTask/CFBundleURLName）・プライバシーポリシー公開・審査用アカウント作成・v1.0 リリース完了 ✅
 
 ---
@@ -1068,6 +1069,30 @@
 ### メモ
 - 更新内容（App Store の「最新情報」・告知）は「内部処理の改善と安定性の向上」とする
 - Mac Catalyst 版はプッシュ通知バックエンドを呼んでいない。macOS 版はバージョンを揃えるために提出
+
+---
+
+## Desktop v3.6.3 / v3.6.4 parity 対応（2026-12-20 登録）— 未着手
+> Desktop v3.6.3 / v3.6.4 で追加された機能のうち、iOS / macOS (Catalyst) に未実装のものを移植する。v3.9.5 のソースで未実装を確認（2026-12-20）。Issue: kazahana#38、PLATFORM_MATRIX の更新: kazahana#37（iOS / Catalyst 列を ❓ → ⬜）。
+
+### 対応する機能
+- [ ] **代名詞表示**（`app.bsky.actor.profile` の `pronouns`） — プロフィールのハンドル横、返信作成欄の返信先、1:1 DM のヘッダー。互いにブロックしている場合は非表示。表示のみ
+- [ ] **プロフィールリンク**（`app.bsky.actor.link`） — `getProfile` の `links` を自己紹介の下に表示（最大 10 件）。短縮 URL・非 HTTPS・重複・ラベルで隠れるリンクは非表示。表示のみ
+- [ ] **Web 版プロフィールを開く** — `https://bsky.app/profile/{handle}` を外部ブラウザで開く（`handle.invalid` は DID）
+- [ ] **ハッシュタグメニュー**（このタグで投稿 / タグをコピー） — 現状は `RichTextParser` がタップで検索へ遷移させるのみ
+- [ ] **引用一覧の並び替え**（人気順 / 新着順） — `getQuotes` の `sort`（`top` / `latest`）。現状の `PostService.getQuotes` は `sort` を渡していない
+- [ ] **投稿を画像として保存・コピー** — 投稿メニューから投稿カードを画像化。モデレーションでぼかされるメディアは描画しない
+- [ ] **動画の長さ 10 分の事前検査** — 現状の `ComposeView` はサイズ（300MB）のみ検査
+- [ ] **会話一覧の検索**（相手の名前・ハンドル / グループ名） — `ConversationListView` に検索欄を追加
+- [ ] **クイックリアクションの絵文字変更**（😢 → 😭） — `ChatThreadView.swift` の `reactionPresets`
+
+### 完了時
+- [ ] README（EN / JA）を更新
+- [ ] PLATFORM_MATRIX の iOS / macOS (Catalyst) 列を ⬜ → ✅ に更新
+
+### メモ
+- 「知り合いのいいね表示」「モデレーション受信箱」は Desktop に倣い iOS / Catalyst でも実装しない（2026-12-20 決定、PLATFORM_MATRIX は N/A）
+- 「投稿の編集 / 編集済み表示・編集履歴」は公式の正式公開後、「通知タブ分割 / 投稿アラート購読」は API の安定化後に実装する（Desktop と同じ方針、PLATFORM_MATRIX は ⬜）
 
 ---
 
