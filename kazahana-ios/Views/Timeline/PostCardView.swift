@@ -47,6 +47,7 @@ struct PostCardView: View {
     @State private var showDeleteConfirm = false
     @State private var reportTarget: ReportTarget? = nil
     @State private var isSavingMedia = false
+    @Environment(\.colorScheme) private var colorScheme
     #if targetEnvironment(macCatalyst)
     @State private var isHovered = false
     #endif
@@ -454,6 +455,20 @@ struct PostCardView: View {
                 Label(String(localized: "post.translate"), systemImage: "character.bubble")
             }
 
+            // 投稿を画像として保存・コピー
+            Button {
+                Task { await exportAsImage(copy: false) }
+            } label: {
+                Label(String(localized: "post.saveAsImage"), systemImage: "photo.badge.arrow.down")
+            }
+            .disabled(isSavingMedia)
+            Button {
+                Task { await exportAsImage(copy: true) }
+            } label: {
+                Label(String(localized: "post.copyAsImage"), systemImage: "doc.on.doc")
+            }
+            .disabled(isSavingMedia)
+
             // 画像・動画を保存（画像または動画が含まれる投稿のみ表示）
             if hasMediaToSave {
                 Button {
@@ -858,6 +873,29 @@ struct PostCardView: View {
         let msg = count > 0
             ? String(localized: "media.saveSuccess")
             : String(localized: "media.saveFailed")
+        withAnimation { saveToastMessage = msg }
+        try? await Task.sleep(for: .seconds(2))
+        withAnimation { saveToastMessage = nil }
+    }
+
+    /// 投稿をカード画像にして、写真に保存またはクリップボードへコピーする。
+    /// モデレーションでぼかされるメディアは描かない
+    private func exportAsImage(copy: Bool) async {
+        isSavingMedia = true
+        let decision = ModerationService().moderatePost(post).decision
+        let hideMedia = decision != .none && decision != .inform
+        let ok = copy
+            ? await PostImageRenderer.copyToPasteboard(post: post, hideMedia: hideMedia, colorScheme: colorScheme)
+            : await PostImageRenderer.saveToPhotos(post: post, hideMedia: hideMedia, colorScheme: colorScheme)
+        isSavingMedia = false
+        let msg: String
+        if !ok {
+            msg = String(localized: "media.saveFailed")
+        } else if copy {
+            msg = "✓ " + String(localized: "post.copyAsImage")
+        } else {
+            msg = String(localized: "media.saveSuccess")
+        }
         withAnimation { saveToastMessage = msg }
         try? await Task.sleep(for: .seconds(2))
         withAnimation { saveToastMessage = nil }

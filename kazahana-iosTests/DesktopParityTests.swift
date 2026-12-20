@@ -6,7 +6,9 @@
 //
 
 import Foundation
+import SwiftUI
 import Testing
+import UIKit
 @testable import kazahana
 
 @MainActor
@@ -175,5 +177,115 @@ struct ConversationSearchTests {
 
     @Test func 空の検索語はすべてに一致する() throws {
         #expect(try direct().matches(query: "  ", myDID: myDID))
+    }
+}
+
+@MainActor
+struct PostImageSourcesTests {
+
+    private func embed(_ json: String) throws -> PostEmbed {
+        try decode(PostEmbed.self, json)
+    }
+
+    private let sixImages = """
+    { "$type": "app.bsky.embed.gallery#view", "items": [
+      \((1...6).map { #"{ "thumbnail": "https://cdn.example/t\#($0)", "fullsize": "https://cdn.example/f\#($0)", "alt": "" }"# }.joined(separator: ","))
+    ] }
+    """
+
+    @Test func 画像は4枚までで残りは枚数で示す() throws {
+        let sources = PostImageSources(embed: try embed(sixImages), hideMedia: false)
+        #expect(sources.imageURLs == (1...4).map { "https://cdn.example/t\($0)" })
+        #expect(sources.extraImageCount == 2)
+        #expect(sources.isVideo == false)
+    }
+
+    @Test func ぼかされるメディアは描かない() throws {
+        let sources = PostImageSources(embed: try embed(sixImages), hideMedia: true)
+        #expect(sources.imageURLs.isEmpty)
+        #expect(sources.extraImageCount == 0)
+    }
+
+    @Test func 動画はサムネイル1枚() throws {
+        let json = #"{ "$type": "app.bsky.embed.video#view", "playlist": "https://video.example/p.m3u8", "thumbnail": "https://video.example/t.jpg" }"#
+        let sources = PostImageSources(embed: try embed(json), hideMedia: false)
+        #expect(sources.isVideo)
+        #expect(sources.imageURLs == ["https://video.example/t.jpg"])
+        #expect(PostImageSources(embed: try embed(json), hideMedia: true).isVideo == false)
+    }
+
+    @Test func リンクカードはタイトルとホスト名を使いぼかし時はサムネイルを省く() throws {
+        let json = #"{ "$type": "app.bsky.embed.external#view", "external": { "uri": "https://example.com/a", "title": "Title", "thumb": "https://cdn.example/x" } }"#
+        let shown = PostImageSources(embed: try embed(json), hideMedia: false)
+        #expect(shown.linkTitle == "Title")
+        #expect(shown.linkHost == "example.com")
+        #expect(shown.linkThumbURL == "https://cdn.example/x")
+        #expect(PostImageSources(embed: try embed(json), hideMedia: true).linkThumbURL == nil)
+    }
+
+    @Test func 引用は著者と本文を取り出す() throws {
+        let json = """
+        { "$type": "app.bsky.embed.record#view", "record": {
+          "$type": "app.bsky.embed.record#viewRecord", "uri": "at://did:plc:bob/app.bsky.feed.post/1", "cid": "bafy",
+          "author": { "did": "did:plc:bob", "handle": "bob.bsky.social", "displayName": "Bob" },
+          "value": { "text": "quoted text" }, "indexedAt": "2026-12-20T00:00:00.000Z" } }
+        """
+        let sources = PostImageSources(embed: try embed(json), hideMedia: false)
+        #expect(sources.quoteAuthorName == "Bob")
+        #expect(sources.quoteHandle == "bob.bsky.social")
+        #expect(sources.quoteText == "quoted text")
+    }
+
+    @Test func 埋め込みが無ければ何も描かない() {
+        #expect(PostImageSources(embed: nil, hideMedia: false) == PostImageSources(embed: nil, hideMedia: true))
+    }
+}
+
+@MainActor
+struct PostImageRenderTests {
+
+    private func solid(_ color: UIColor, _ size: CGSize) -> UIImage {
+        UIGraphicsImageRenderer(size: size).image { ctx in
+            color.setFill()
+            ctx.fill(CGRect(origin: .zero, size: size))
+        }
+    }
+
+    /// カードを実際に描画し、幅が固定で高さが内容に応じて伸びることを確かめる。
+    /// 環境変数 POST_IMAGE_DUMP_DIR があれば PNG を書き出す（目視確認用）
+    @Test(arguments: [ColorScheme.light, ColorScheme.dark])
+    func カードを描画する(scheme: ColorScheme) throws {
+        var sources = PostImageSources(embed: nil, hideMedia: false)
+        sources.extraImageCount = 2
+        sources.linkTitle = "リンクカードのタイトル"
+        sources.linkHost = "example.com"
+        sources.quoteAuthorName = "Bob"
+        sources.quoteHandle = "bob.bsky.social"
+        sources.quoteText = "引用された投稿の本文です。"
+        let content = PostImageContent(
+            authorName: "Alice Liddell",
+            handle: "alice.bsky.social",
+            avatar: solid(.systemTeal, CGSize(width: 80, height: 80)),
+            text: "投稿を画像として保存するテストです。\n2 行目 #kazahana https://example.com",
+            dateText: PostImageRenderer.dateText(from: "2026-12-20T03:04:05.000Z"),
+            sources: sources,
+            images: [.systemRed, .systemGreen, .systemBlue, .systemOrange].map { solid($0, CGSize(width: 400, height: 300)) },
+            linkThumb: solid(.systemPurple, CGSize(width: 600, height: 315))
+        )
+        let image = try #require(PostImageRenderer.render(content: content, colorScheme: scheme))
+        #expect(image.size.width == PostImageRenderer.cardWidth)
+        #expect(image.size.height > 400)
+
+        let textOnly = PostImageContent(
+            authorName: "Alice", handle: "alice.bsky.social", avatar: nil, text: "短い投稿",
+            dateText: "", sources: PostImageSources(embed: nil, hideMedia: false), images: [], linkThumb: nil
+        )
+        let small = try #require(PostImageRenderer.render(content: textOnly, colorScheme: scheme))
+        #expect(small.size.height < image.size.height)
+
+        if let dir = ProcessInfo.processInfo.environment["POST_IMAGE_DUMP_DIR"] {
+            let name = scheme == .dark ? "card-dark.png" : "card-light.png"
+            try image.pngData()?.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name))
+        }
     }
 }
